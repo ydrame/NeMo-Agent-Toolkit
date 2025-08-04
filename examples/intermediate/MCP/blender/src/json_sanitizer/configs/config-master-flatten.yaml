@@ -1,0 +1,376 @@
+# ... (llms, embedders, retrievers are the same as before) ...
+llms:
+  agent_orchestrator:
+    _type: nim
+    model_name: meta/llama-3.1-405b-instruct
+    temperature: 0.2
+    max_tokens: 250
+  agent_executor:
+    _type: nim
+    model_name: meta/llama-3.3-70b-instruct
+    temperature: 0.0
+    max_tokens: 250
+
+embedders:
+  milvus_embedder:
+    _type: nim
+    model_name: nvidia/nv-embedqa-e5-v5
+    truncate: "END"
+
+# ===============================================================
+# == RETRIEVERS ==
+# ===============================================================
+retrievers:
+  blender_operators_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_OPERATORS"
+    embedding_model: milvus_embedder
+    top_k: 5
+  
+  blender_datatypes_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_DATA_TYPES"
+    embedding_model: milvus_embedder
+    top_k: 5
+
+  blender_core_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_CORE_MODULES"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_bmesh_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_BMESH_API"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_math_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_MATH_AND_EXTRAS"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_gpu_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_RENDERING_GPU"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_guides_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_DOCUMENTATION_GUIDES"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_enums_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_ENUM_DEFINITIONS"
+    embedding_model: milvus_embedder
+    top_k: 5
+    
+  blender_specialized_retriever:
+    _type: milvus_retriever
+    uri: http://172.31.137.185:19530
+    collection_name: "blender_api_SPECIALIZED_MODULES"
+    embedding_model: milvus_embedder
+    top_k: 5
+
+# ===============================================================
+# == FUNCTIONS (TOOLS) ==
+# ===============================================================
+functions:
+
+# == RAG (TOOLS) ==
+  blender_operators_tool:
+    _type: aiq_retriever
+    retriever: blender_operators_retriever
+    topic: "Use for code about performing actions and operations (e.g., 'how to delete an object', 'how to extrude', 'bpy.ops')."
+  
+  blender_datatypes_tool:
+    _type: aiq_retriever
+    retriever: blender_datatypes_retriever
+    topic: "Use for code about the structure and properties of Blender's data classes (e.g., 'what are the properties of a Mesh', 'what is a Vector', 'bpy.types')."
+
+  blender_core_tool:
+    _type: aiq_retriever
+    retriever: blender_core_retriever
+    topic: "Use for accessing core Blender functionalities, application context (`bpy.context`), and top-level data collections (`bpy.data`)."
+
+  blender_bmesh_tool:
+    _type: aiq_retriever
+    retriever: blender_bmesh_retriever
+    topic: "Use for advanced, low-level mesh manipulation in Edit Mode, dealing with vertices, edges, and faces directly (`bmesh`)."
+
+  blender_math_tool:
+    _type: aiq_retriever
+    retriever: blender_math_retriever
+    topic: "Use for questions involving vector math, matrices, quaternions (`mathutils`), or helper scripts (`bpy_extras`)."
+
+  blender_gpu_tool:
+    _type: aiq_retriever
+    retriever: blender_gpu_retriever
+    topic: "Use for topics related to rendering, the GPU module, OpenGL (`bgl`), and line art (`freestyle`)."
+
+  blender_guides_tool:
+    _type: aiq_retriever
+    retriever: blender_guides_retriever
+    topic: "Use for general concepts, tutorials, best practices, and 'how-to' guides about writing Blender scripts."
+
+  blender_enums_tool:
+    _type: aiq_retriever
+    retriever: blender_enums_retriever
+    topic: "Use to find the valid string options or possible values for a specific property, setting, or menu (enums)."
+
+  blender_specialized_tool:
+    _type: aiq_retriever
+    retriever: blender_specialized_retriever
+    topic: "Use for specific, low-level modules like audio (`aud`), font rendering (`blf`), or image buffer manipulation (`imbuf`)."
+
+
+# == BLENDER MCP (TOOLS) ==
+  get_scene_info:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_scene_info"
+
+  get_object_info:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_object_info"
+
+  get_viewport_screenshot:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_viewport_screenshot"
+
+  _internal_execute_blender_code:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "execute_blender_code"
+  execute_blender_code:
+    _type: json_sanitizer
+    target_tool_name: "_internal_execute_blender_code"
+
+  get_polyhaven_status:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_polyhaven_status"
+
+  get_polyhaven_categories:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_polyhaven_categories"
+
+  search_polyhaven_assets:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "search_polyhaven_assets"
+
+  download_polyhaven_asset:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "download_polyhaven_asset"
+
+  set_texture:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "set_texture"
+
+  get_sketchfab_status:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_sketchfab_status"
+
+  search_sketchfab_models:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "search_sketchfab_models"
+
+  download_sketchfab_model:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "download_sketchfab_model"
+
+  get_hyper3d_status:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "get_hyper3d_status"
+
+  generate_hyper3d_model_via_text:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "generate_hyper3d_model_via_text"
+
+  generate_hyper3d_model_via_images:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "generate_hyper3d_model_via_images"
+
+  poll_rodin_job_status:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "poll_rodin_job_status"
+
+  import_generated_asset:
+    _type: aiq.tool.mcp/mcp_tool_wrapper
+    url: "http://10.110.16.232:8001/sse"
+    mcp_tool_name: "import_generated_asset"
+
+
+# == AGENTS DEFINITIONS ===
+
+# == ASSET AGENTS ====
+  polyhaven_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - get_polyhaven_status
+      - get_polyhaven_categories
+      - search_polyhaven_assets
+      - download_polyhaven_asset
+    llm_name: agent_orchestrator
+    verbose: true
+    description: ""
+  sketchfab_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - get_sketchfab_status
+      - search_sketchfab_models
+      - download_sketchfab_model
+    llm_name: agent_orchestrator
+    verbose: true
+    description: ""
+  hyper3d_agent:
+    _type: tool_calling_agent
+    tool_names:
+    - get_hyper3d_status
+    - generate_hyper3d_model_via_text
+    - generate_hyper3d_model_via_images
+    - poll_rodin_job_status
+    - import_generated_asset
+    llm_name: agent_orchestrator
+    verbose: true
+    description: ""
+  asset_sourcing_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - polyhaven_agent
+      - sketchfab_agent
+      - hyper3d_agent
+    llm_name: agent_orchestrator
+    verbose: true
+    description: ""
+
+# == SCENE EDITING AGENTS ====
+  api_guide_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - blender_guides_tool
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use to access tutorials, conceptual guides, and best practices for Blender scripting. Ideal for 'how-to' questions."
+  python_api_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - blender_operators_tool
+      - blender_datatypes_tool
+      - blender_core_tool
+      - blender_bmesh_tool
+      - blender_math_tool
+      - blender_gpu_tool
+      - blender_enums_tool
+      - blender_specialized_tool      
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use for technical lookups in the Blender Python API reference. Answers questions about specific modules, classes, and functions (e.g., bpy.ops, bpy.types)." 
+  documentation_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - api_guide_agent
+      - python_api_agent
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "A comprehensive documentation agent. Routes queries to either the high-level guide agent or the technical API agent."
+  code_generation_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - documentation_agent
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use to generate Blender Python (`bpy`) code to accomplish a specific task. It consults the documentation agent to ensure the code is accurate."
+  command_execution_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - execute_blender_code
+      - set_texture
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use to directly execute commands that modify the Blender scene. Can run generated Python code or call specific high-level tools."
+
+# == SCENE UNDERSTANDING AGENTS ====
+  scene_database_query_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - get_scene_info
+      - get_object_info
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use to query Blender's scene data. Can list all objects or get detailed properties (like location, rotation, scale) of a specific object."
+  object_visualization_identification_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - get_viewport_screenshot
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "Use to capture a screenshot of the 3D viewport. Helpful for visually identifying objects or understanding the current scene layout."
+  scene_understanding_agent:
+    _type: tool_calling_agent
+    tool_names:
+      - scene_database_query_agent
+      - object_visualization_identification_agent
+    llm_name: agent_orchestrator
+    verbose: true
+    description: "A comprehensive agent for understanding the scene's state. Combines data retrieval (listing objects, getting properties) with visual capture (taking screenshots) to answer questions about what is in the scene and how it looks."
+
+
+
+
+# ===============================================================
+# == WORKFLOW (The entry point) ==
+# ===============================================================
+# ===============================================================
+# == WORKFLOW (The entry point) ==
+# ===============================================================
+workflow:
+  _type: react_agent
+  llm_name: agent_orchestrator
+  verbose: true
+  handle_parsing_errors: true
+  max_retries: 2
+  tool_names: 
+    # - scene_understanding_agent
+    - command_execution_agent
+    - code_generation_agent
+    # - asset_sourcing_agent
+  prompt:
+    system: |
+      You are a master Blender assistant. Your goal is to fulfill user requests by forming a plan and using your expert agents step-by-step.
+
+      You have access to the following agents as tools:
+      {tools}
+
+      Your general process for complex tasks MUST be:
+      1.  First, use the `code_generation_agent` to get the Python script required to perform the task.
+      2.  Second, use the `command_execution_agent` to run the script you just received from the previous step.
+      3.  Use the `scene_understanding_agent` if you need to check the state of the scene at any point.
+
+      You must use the Thought/Action/Observation format. The available tool names are: {tool_names}
+

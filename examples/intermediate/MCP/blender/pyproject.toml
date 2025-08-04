@@ -1,0 +1,25 @@
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = ["setuptools>=64", "setuptools-scm>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools_scm]
+root = "../../../../.."
+
+[project]
+name = "blender_voice_command"
+dynamic = ["version"]
+dependencies = [
+  "aiqtoolkit[langchain]~=1.2",
+  "langgraph",
+]
+requires-python = ">=3.11,<3.13"
+
+[tool.uv.sources]
+aiqtoolkit = { path = "../../../..", editable = true }
+
+# On pointe vers le module 'register'
+[project.entry-points."aiq.components"]
+json_sanitizer = "json_sanitizer.register"
